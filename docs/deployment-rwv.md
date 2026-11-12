@@ -55,40 +55,13 @@ The reduced PBKDF iteration count applies only to this random-key test fixture.
 - No KV namespace, scheduled rotation, or `ROTATE_TOKEN` is required.
 - `/adv`, `/adv/:thumbprint`, and `/rec/:thumbprint` remain standard Tang routes.
 - `/rotate` is not mounted. The deployment has no scheduled handler or Cron.
-- The production workers.dev hostname is enabled as an alternative endpoint;
-  preview URLs remain disabled.
+- Both workers.dev and preview URLs are disabled to ensure all traffic goes through WAF-protected custom domain.
 
 `TANG_KEYSET` contains `{ "version": 1, "active": [...], "retired": [...] }`.
 Both arrays contain private P-521 JWKs. Active keys are advertised; retired keys
 remain available for old clients' recovery and signature requests. Secret values
 must never be committed, printed, placed in Wrangler vars, or passed as CLI arguments.
 
-## Alternative hostname
-
-The same production Worker is also available at
-<https://tang-edge.rwv.workers.dev>. `workers_dev: true` in
-`wrangler.secrets.jsonc` preserves this setting on future deployments;
-`preview_urls: false` keeps version-specific endpoints disabled.
-
-Both hostnames use the same `TANG_KEYSET`. This provides an alternative if the
-custom domain fails, but does not protect against a Worker, account or Cloudflare
-outage. Zone-level WAF rules on `rwv.dev` do not protect the workers.dev hostname.
-Keep protocol routes accessible without browser challenges; `/rotate` remains
-unavailable in the application itself.
-
-Existing Clevis bindings embed their Tang URL and do not automatically discover
-this alternative hostname. Automatic fallback requires a separately planned
-client binding change, such as a Clevis SSS 1-of-2 binding to both URLs. This
-does not distribute trust because both URLs use the same server keys. Preserve
-and verify an independent recovery credential before changing any disk binding.
-
-Verify the alternative endpoint against an advertisement fetched from the
-trusted primary endpoint, checking both its signature and recovery keys:
-
-```sh
-curl --fail --silent --show-error https://tang.rwv.dev/adv > /tmp/tang-primary-adv.json
-bun run scripts/verify-cloudflare.ts https://tang-edge.rwv.workers.dev /tmp/tang-primary-adv.json
-```
 
 ## First deployment
 
